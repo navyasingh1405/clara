@@ -1,0 +1,38 @@
+# A human-approved query. A match here bypasses the planner entirely and is the
+# only route to the `verified` confidence tier — because it is the only case
+# where a person has actually read the SQL and put their name to it.
+
+question: "Monthly net revenue"
+question_variants:
+  - "net revenue by month"
+  - "monthly revenue"
+  - "revenue by month"
+  - "what is our monthly net revenue"
+
+sql: |
+  SELECT
+    DATE_TRUNC('month', orders.created_at AT TIME ZONE 'America/New_York') AS order_date,
+    SUM(order_items.line_total) - COALESCE(SUM(refunds.amount), 0) AS net_revenue
+  FROM orders
+  LEFT JOIN (
+    SELECT order_id, SUM(line_total) AS line_total
+    FROM order_items GROUP BY order_id
+  ) AS order_items ON order_items.order_id = orders.id
+  LEFT JOIN (
+    SELECT order_id, SUM(amount) AS amount
+    FROM refunds GROUP BY order_id
+  ) AS refunds ON refunds.order_id = orders.id
+  LEFT JOIN customers ON customers.id = orders.customer_id
+  WHERE orders.status IN ('complete', 'completed')
+    AND customers.is_internal = false
+    AND customers.deleted_at IS NULL
+  GROUP BY 1
+  ORDER BY 1
+  LIMIT 1000
+
+approved_by: "analytics@clara.example"
+approved_at: 2026-04-02
+chart: { mark: line, x: order_date, y: net_revenue }
+notes: >
+  The board reporting figure. Refunds are pre-aggregated per order before the
+  join so they are not multiplied by the line-item count.

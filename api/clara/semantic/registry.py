@@ -109,6 +109,40 @@ class SemanticLayer:
                 pairs.add((min(name, other), max(name, other)))
         return sorted(pairs)
 
+    def known_tables(self) -> set[str]:
+        """Every table the semantic layer can legitimately reach.
+
+        Entity and join tables are the obvious ones. The subtle ones are tables
+        that appear only inside a dimension's SQL — `first_touch_channel` reads
+        `marketing_touches` in a correlated subquery and is named nowhere else.
+        Parsing the fragments is the only way to get this right; a hand-written
+        list silently drifts and starts rejecting valid queries.
+        """
+        from sqlglot import exp, parse_one
+
+        tables: set[str] = set()
+        for entity in self.entities.values():
+            tables.add(entity.table.lower())
+            for join in entity.joins:
+                tables.add(join.table.lower())
+
+        fragments = [m.sql for m in self.metrics.values()]
+        fragments += [d.sql for d in self.dimensions.values()]
+        fragments += [j.on for e in self.entities.values() for j in e.joins]
+        fragments += [f for m in self.metrics.values() for f in m.default_filters]
+
+        for fragment in fragments:
+            try:
+                parsed = parse_one(fragment.strip(), dialect="postgres")
+            except Exception:
+                continue
+            if parsed is None:
+                continue
+            for node in parsed.find_all(exp.Table):
+                if node.name:
+                    tables.add(node.name.lower())
+        return tables
+
     def summary(self) -> dict[str, int]:
         return {
             "metrics": len(self.metrics),

@@ -104,7 +104,17 @@ class ReadOnlyExecutor:
 
     async def _acquire(self) -> asyncpg.Connection:
         if self._pool is None:
-            await self.connect()
+            try:
+                await self.connect()
+            except (OSError, asyncpg.PostgresError) as exc:
+                # The most common local failure by a wide margin. Say what to do
+                # about it rather than surfacing a socket error.
+                raise QueryExecutionError(
+                    "Could not reach the database. Start it with "
+                    "`docker compose up -d` and load the data with `make seed`. "
+                    f"({type(exc).__name__})",
+                    kind="no_database",
+                ) from None
         assert self._pool is not None
         return await self._pool.acquire()
 

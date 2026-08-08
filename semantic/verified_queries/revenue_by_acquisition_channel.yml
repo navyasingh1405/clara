@@ -1,0 +1,37 @@
+question: "Monthly net revenue by acquisition channel"
+question_variants:
+  - "revenue by acquisition channel each month"
+  - "how much revenue does each acquisition channel bring in monthly"
+  - "monthly revenue by first touch channel"
+
+sql: |
+  SELECT
+    DATE_TRUNC('month', orders.created_at AT TIME ZONE 'America/New_York') AS order_date,
+    (SELECT mt.channel FROM marketing_touches mt
+      WHERE mt.customer_id = customers.id
+      ORDER BY mt.occurred_at ASC LIMIT 1) AS first_touch_channel,
+    SUM(order_items.line_total) - COALESCE(SUM(refunds.amount), 0) AS net_revenue
+  FROM orders
+  LEFT JOIN (
+    SELECT order_id, SUM(line_total) AS line_total
+    FROM order_items GROUP BY order_id
+  ) AS order_items ON order_items.order_id = orders.id
+  LEFT JOIN (
+    SELECT order_id, SUM(amount) AS amount
+    FROM refunds GROUP BY order_id
+  ) AS refunds ON refunds.order_id = orders.id
+  LEFT JOIN customers ON customers.id = orders.customer_id
+  WHERE orders.status IN ('complete', 'completed')
+    AND customers.is_internal = false
+    AND customers.deleted_at IS NULL
+  GROUP BY 1, 2
+  ORDER BY 1, 2
+  LIMIT 1000
+
+approved_by: "analytics@clara.example"
+approved_at: 2026-04-02
+chart: { mark: line, x: order_date, y: net_revenue, color: first_touch_channel }
+notes: >
+  Uses FIRST touch, which is the correct definition of acquisition. The
+  customers.utm_source column holds only the most recent touch and would give a
+  materially different — and wrong — answer to this question.
