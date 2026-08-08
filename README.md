@@ -1,4 +1,4 @@
-# Clara(Conversational analytics agent)
+# Clara (Conversational analytics agent)
 
 ### Conversational analytics you can check
 
