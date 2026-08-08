@@ -29,6 +29,9 @@ embeddings = ["sentence-transformers>=3.0"]
 # Optional: the cross-provider escape hatch (SPEC §3). Only needed to route
 # to a non-Anthropic model.
 providers = ["litellm>=1.52"]
+# Optional: a real PostgreSQL started in-process, for machines where Docker
+# Desktop's engine will not start. Same server, same SQL, same read-only role.
+localdb = ["pgserver>=0.1.4"]
 
 [dependency-groups]
 dev = [
@@ -50,6 +53,10 @@ packages = ["clara"]
 
 [tool.pytest.ini_options]
 asyncio_mode = "auto"
+# Without this, async fixtures get their own event loop separate from the test's,
+# and an asyncpg pool created in a fixture is unusable in the test that asked for
+# it — surfacing as "attached to a different loop" rather than anything readable.
+asyncio_default_fixture_loop_scope = "function"
 testpaths = ["tests"]
 filterwarnings = ["ignore::DeprecationWarning"]
 markers = [

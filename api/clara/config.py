@@ -20,7 +20,11 @@ Effort = Literal["low", "medium", "high", "xhigh", "max"]
 
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(
-        env_file=(REPO_ROOT / ".env", REPO_ROOT / ".env.example"),
+        # Order matters and is the opposite of the intuitive one: pydantic-settings
+        # gives LATER files priority, so the example goes first as the baseline
+        # and the user's real .env overrides it. Reversing these makes a fresh
+        # clone work while silently ignoring everything the user configures.
+        env_file=(REPO_ROOT / ".env.example", REPO_ROOT / ".env"),
         env_file_encoding="utf-8",
         extra="ignore",
     )
@@ -30,6 +34,11 @@ class Settings(BaseSettings):
         "postgresql+asyncpg://clara_readonly:clara_readonly@localhost:5433/clara"
     )
     clara_schema: str = "public"
+
+    # Start a real PostgreSQL in-process instead of using Docker. Same server,
+    # same SQL, same read-only role — it exists so a machine where Docker
+    # Desktop will not start can still run the whole thing.
+    clara_local_db: bool = False
 
     # `mock` is the default on purpose: the whole pipeline must be runnable,
     # demonstrable and testable with no API key and no spend.

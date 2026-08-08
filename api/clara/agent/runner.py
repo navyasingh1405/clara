@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import time
 from collections.abc import AsyncIterator
-from datetime import UTC, date, datetime
+from datetime import UTC, date, datetime, timedelta
 from functools import lru_cache
 from typing import Any
 
@@ -58,7 +58,16 @@ async def run(
     started = time.perf_counter()
     layer = get_semantic_layer()
     as_of = await resolve_as_of()
-    graph = build_graph(layer, get_retriever(), data_range=(DATA_START, as_of))
+    # One day of slack at each end. Every time dimension is converted to
+    # America/New_York before truncation, so orders at the very start of the
+    # data land in the previous local day — a boundary artifact of the
+    # conversion, not a date that should not exist. Flagging it would be a false
+    # alarm, and a caution the user cannot act on is worse than none.
+    graph = build_graph(
+        layer,
+        get_retriever(),
+        data_range=(DATA_START - timedelta(days=1), as_of + timedelta(days=1)),
+    )
 
     # A clarification answer arrives as an extra hint appended to the question,
     # so the resumed run plans against the reading the user chose.

@@ -12,7 +12,10 @@ seconds and then timing out.
 
 from __future__ import annotations
 
+import asyncio
+import json
 import time
+from contextlib import suppress
 from dataclasses import dataclass, field
 from datetime import date, datetime
 from decimal import Decimal
@@ -21,6 +24,7 @@ from typing import Any
 import asyncpg
 
 from clara.config import settings
+from clara.localdb import readonly_url
 
 
 class QueryExecutionError(Exception):
@@ -77,11 +81,16 @@ class ReadOnlyExecutor:
 
     def __init__(self) -> None:
         self._pool: asyncpg.Pool | None = None
+        # The loop the pool was built on. asyncpg pools are bound to one loop,
+        # so a pool carried into a different loop fails in a way that names the
+        # symptom and not the cause. Remembering it lets us rebuild instead.
+        self._loop: asyncio.AbstractEventLoop | None = None
 
     async def connect(self) -> None:
         if self._pool is not None:
             return
-        dsn = settings.readonly_database_url.replace("postgresql+asyncpg://", "postgresql://")
+        dsn = readonly_url().replace("postgresql+asyncpg://", "postgresql://")
+        self._loop = asyncio.get_running_loop()
         self._pool = await asyncpg.create_pool(
             dsn,
             min_size=1,
@@ -98,11 +107,23 @@ class ReadOnlyExecutor:
         )
 
     async def close(self) -> None:
-        if self._pool is not None:
-            await self._pool.close()
-            self._pool = None
+        """Drop the pool, whether or not it closes cleanly.
 
-    async def _acquire(self) -> asyncpg.Connection:
+        A pool created on a now-dead event loop raises when closed. If that
+        exception escaped, `_pool` would keep pointing at the stale pool and
+        every later call would fail with "attached to a different loop" — an
+        error that says nothing about the actual cause.
+        """
+        pool, self._pool, self._loop = self._pool, None, None
+        if pool is not None:
+            with suppress(Exception):
+                await pool.close()
+
+    async def _ensure_pool(self) -> asyncpg.Pool:
+        # Self-heal if we have crossed event loops (tests, or a restarted host).
+        if self._pool is not None and self._loop is not asyncio.get_running_loop():
+            await self.close()
+
         if self._pool is None:
             try:
                 await self.connect()
@@ -111,26 +132,24 @@ class ReadOnlyExecutor:
                 # about it rather than surfacing a socket error.
                 raise QueryExecutionError(
                     "Could not reach the database. Start it with "
-                    "`docker compose up -d` and load the data with `make seed`. "
-                    f"({type(exc).__name__})",
+                    "`docker compose up -d && make seed`, or without Docker: "
+                    f"`make seed-local`. ({type(exc).__name__})",
                     kind="no_database",
                 ) from None
         assert self._pool is not None
-        return await self._pool.acquire()
+        return self._pool
 
     async def estimate_cost(self, sql: str) -> float:
         """Ask the planner what this will cost before paying for it."""
-        connection = await self._acquire()
+        pool = await self._ensure_pool()
         try:
-            plan = await connection.fetchval(f"EXPLAIN (FORMAT JSON) {sql}")
-            import json
-
-            parsed = json.loads(plan) if isinstance(plan, str) else plan
-            return float(parsed[0]["Plan"]["Total Cost"])
+            async with pool.acquire() as connection:
+                plan = await connection.fetchval(f"EXPLAIN (FORMAT JSON) {sql}")
         except asyncpg.PostgresError as exc:
             raise QueryExecutionError(str(exc), kind="invalid_sql") from None
-        finally:
-            await self._pool.release(connection)  # type: ignore[union-attr]
+
+        parsed = json.loads(plan) if isinstance(plan, str) else plan
+        return float(parsed[0]["Plan"]["Total Cost"])
 
     async def execute(self, sql: str, enforce_cost_gate: bool = True) -> QueryResult:
         cost: float | None = None
@@ -140,11 +159,10 @@ class ReadOnlyExecutor:
                 raise QueryTooExpensive(cost, settings.clara_max_explain_cost)
 
         started = time.perf_counter()
-        connection = await self._acquire()
+        pool = await self._ensure_pool()
         try:
-            # One row beyond the cap, so truncation can be detected and reported
-            # rather than silently changing the answer.
-            records = await connection.fetch(sql)
+            async with pool.acquire() as connection:
+                records = await connection.fetch(sql)
         except asyncpg.QueryCanceledError:
             raise QueryExecutionError(
                 f"The query ran longer than {settings.clara_statement_timeout_ms / 1000:.0f}s "
@@ -161,8 +179,6 @@ class ReadOnlyExecutor:
             ) from None
         except asyncpg.PostgresError as exc:
             raise QueryExecutionError(str(exc), kind="invalid_sql") from None
-        finally:
-            await self._pool.release(connection)  # type: ignore[union-attr]
 
         duration_ms = (time.perf_counter() - started) * 1000
         columns = list(records[0].keys()) if records else []
@@ -193,16 +209,15 @@ class ReadOnlyExecutor:
         return nothing. Anchoring to the data — and telling the user what it is
         anchored to — is honest; an empty chart is not.
         """
-        connection = await self._acquire()
         try:
-            value = await connection.fetchval(
-                "SELECT MAX(created_at AT TIME ZONE 'America/New_York')::date FROM orders"
-            )
-            return value if isinstance(value, date) else None
-        except asyncpg.PostgresError:
+            pool = await self._ensure_pool()
+            async with pool.acquire() as connection:
+                value = await connection.fetchval(
+                    "SELECT MAX(created_at AT TIME ZONE 'America/New_York')::date FROM orders"
+                )
+        except (asyncpg.PostgresError, QueryExecutionError):
             return None
-        finally:
-            await self._pool.release(connection)  # type: ignore[union-attr]
+        return value if isinstance(value, date) else None
 
 
 executor = ReadOnlyExecutor()

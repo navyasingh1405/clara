@@ -17,8 +17,15 @@ from clara.semantic.models import Filter, QueryPlan, TimeRange
 pytestmark = [pytest.mark.db, pytest.mark.asyncio]
 
 
-@pytest.fixture(scope="module", autouse=True)
+@pytest.fixture(autouse=True)
 async def require_database():
+    """Connect per test, not per module.
+
+    asyncpg pools bind to the event loop that created them, and pytest-asyncio
+    gives each test a fresh loop. A module-scoped pool fails on the second test
+    with "attached to a different loop", which says nothing about the cause.
+    """
+    await executor.close()
     try:
         await executor.connect()
         await executor.execute("SELECT 1 AS ok", enforce_cost_gate=False)

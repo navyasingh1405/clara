@@ -37,3 +37,6 @@ evals/results/
 Thumbs.db
 .idea/
 .vscode/
+
+# Embedded Postgres data directory
+api/.pgdata/

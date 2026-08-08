@@ -17,7 +17,8 @@ from typing import Any
 
 import asyncpg
 
-from clara.config import SEED_DIR, settings
+from clara.config import SEED_DIR
+from clara.localdb import owner_url
 
 # Column order per table, matching the tuples emitted by seed/generate.py.
 # Order of the dict is the insert order, so foreign keys resolve.
@@ -239,7 +240,7 @@ async def verify(conn: asyncpg.Connection) -> list[tuple[str, str, bool]]:
 
 
 async def main() -> int:
-    dsn = asyncpg_dsn(settings.database_url)
+    dsn = asyncpg_dsn(owner_url())
     print(f"Connecting to {dsn.rsplit('@', 1)[-1]}")
 
     try:

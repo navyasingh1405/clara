@@ -6,6 +6,7 @@ help:
 	@echo "  make install    Install API and web dependencies"
 	@echo "  make db         Start Postgres + pgvector (needs Docker Desktop running)"
 	@echo "  make seed       Create schema and generate the deliberately messy seed data"
+	@echo "  make seed-local Same, on an embedded Postgres — no Docker needed"
 	@echo "  make dev        Run API and web together"
 	@echo "  make api        Run the API alone"
 	@echo "  make web        Run the web app alone"
@@ -26,6 +27,14 @@ db:
 
 seed: db
 	cd api && uv run python -m clara.scripts.seed
+
+# No Docker? Same PostgreSQL, started in-process. See DECISIONS.md.
+db-local:
+	cd api && uv sync --extra localdb
+	cd api && uv run --extra localdb python -m clara.scripts.localdb
+
+seed-local: db-local
+	cd api && uv run --extra localdb python -m clara.scripts.seed
 
 dev:
 	@echo "API on :8000, web on :3000"
