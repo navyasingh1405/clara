@@ -1,130 +1,280 @@
 @import "tailwindcss";
 @import "tw-animate-css";
-@import "shadcn/tailwind.css";
 
-@custom-variant dark (&:is(.dark *));
+/* ===========================================================================
+   Clara — an instrument, not a dashboard.
+   ---------------------------------------------------------------------------
+   The subject world here is measurement, audit trails and ledgers, so the
+   surface is a cool ledger stock rather than business-intelligence chrome.
+
+   The governing rule: COLOUR IS INFORMATION, NEVER DECORATION. The four signal
+   hues are reserved entirely for trust state. Nothing else in the interface is
+   allowed to be coloured, which is what makes a single glance at the provenance
+   rail tell you whether to believe the number.
+   =========================================================================== */
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-sans);
-  --font-mono: var(--font-geist-mono);
-  --font-heading: var(--font-sans);
-  --color-sidebar-ring: var(--sidebar-ring);
-  --color-sidebar-border: var(--sidebar-border);
-  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
-  --color-sidebar-accent: var(--sidebar-accent);
-  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
-  --color-sidebar-primary: var(--sidebar-primary);
-  --color-sidebar-foreground: var(--sidebar-foreground);
-  --color-sidebar: var(--sidebar);
-  --color-chart-5: var(--chart-5);
-  --color-chart-4: var(--chart-4);
-  --color-chart-3: var(--chart-3);
-  --color-chart-2: var(--chart-2);
-  --color-chart-1: var(--chart-1);
-  --color-ring: var(--ring);
-  --color-input: var(--input);
-  --color-border: var(--border);
-  --color-destructive: var(--destructive);
-  --color-accent-foreground: var(--accent-foreground);
-  --color-accent: var(--accent);
-  --color-muted-foreground: var(--muted-foreground);
-  --color-muted: var(--muted);
-  --color-secondary-foreground: var(--secondary-foreground);
-  --color-secondary: var(--secondary);
-  --color-primary-foreground: var(--primary-foreground);
-  --color-primary: var(--primary);
-  --color-popover-foreground: var(--popover-foreground);
-  --color-popover: var(--popover);
-  --color-card-foreground: var(--card-foreground);
-  --color-card: var(--card);
-  --radius-sm: calc(var(--radius) * 0.6);
-  --radius-md: calc(var(--radius) * 0.8);
-  --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) * 1.4);
-  --radius-2xl: calc(var(--radius) * 1.8);
-  --radius-3xl: calc(var(--radius) * 2.2);
-  --radius-4xl: calc(var(--radius) * 2.6);
+  --color-paper: var(--paper);
+  --color-surface: var(--surface);
+  --color-ink: var(--ink);
+  --color-ink-muted: var(--ink-muted);
+  --color-rule: var(--rule);
+  --color-verified: var(--verified);
+  --color-generated: var(--generated);
+  --color-caution: var(--caution);
+  --color-abstain: var(--abstain);
+
+  /* shadcn primitives inherit the Clara palette rather than their defaults. */
+  --color-background: var(--paper);
+  --color-foreground: var(--ink);
+  --color-card: var(--surface);
+  --color-card-foreground: var(--ink);
+  --color-popover: var(--surface);
+  --color-popover-foreground: var(--ink);
+  --color-primary: var(--ink);
+  --color-primary-foreground: var(--paper);
+  --color-secondary: var(--rule);
+  --color-secondary-foreground: var(--ink);
+  --color-muted: var(--rule);
+  --color-muted-foreground: var(--ink-muted);
+  --color-accent: var(--rule);
+  --color-accent-foreground: var(--ink);
+  --color-destructive: var(--abstain);
+  --color-border: var(--rule);
+  --color-input: var(--rule);
+  --color-ring: var(--generated);
+
+  --font-sans: var(--font-instrument-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-commit-mono), ui-monospace, "SFMono-Regular", monospace;
+
+  /* 12 / 13 / 15 / 18 / 24 / 34 — tight tracking on the display sizes. */
+  --text-micro: 0.75rem;
+  --text-small: 0.8125rem;
+  --text-base: 0.9375rem;
+  --text-lead: 1.125rem;
+  --text-title: 1.5rem;
+  --text-display: 2.125rem;
+
+  --radius-sm: 2px;
+  --radius-md: 3px;
+  --radius-lg: 4px;
 }
 
 :root {
-  --background: oklch(1 0 0);
-  --foreground: oklch(0.145 0 0);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.145 0 0);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.145 0 0);
-  --primary: oklch(0.205 0 0);
-  --primary-foreground: oklch(0.985 0 0);
-  --secondary: oklch(0.97 0 0);
-  --secondary-foreground: oklch(0.205 0 0);
-  --muted: oklch(0.97 0 0);
-  --muted-foreground: oklch(0.556 0 0);
-  --accent: oklch(0.97 0 0);
-  --accent-foreground: oklch(0.205 0 0);
-  --destructive: oklch(0.577 0.245 27.325);
-  --border: oklch(0.922 0 0);
-  --input: oklch(0.922 0 0);
-  --ring: oklch(0.708 0 0);
-  --chart-1: oklch(0.87 0 0);
-  --chart-2: oklch(0.556 0 0);
-  --chart-3: oklch(0.439 0 0);
-  --chart-4: oklch(0.371 0 0);
-  --chart-5: oklch(0.269 0 0);
-  --radius: 0.625rem;
-  --sidebar: oklch(0.985 0 0);
-  --sidebar-foreground: oklch(0.145 0 0);
-  --sidebar-primary: oklch(0.205 0 0);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.97 0 0);
-  --sidebar-accent-foreground: oklch(0.205 0 0);
-  --sidebar-border: oklch(0.922 0 0);
-  --sidebar-ring: oklch(0.708 0 0);
+  --paper: #f2f5f4; /* cool gray-green ledger stock — deliberately not cream */
+  --surface: #ffffff;
+  --ink: #14181a;
+  --ink-muted: #667176;
+  --rule: #dce3e1;
+
+  /* The four signal hues. Trust state only. */
+  --verified: #0f6e5c; /* human-approved SQL — the deepest trust we offer */
+  --generated: #2f4e87; /* model-planned, compiled and validated */
+  --caution: #a8681b; /* a sanity check flagged something */
+  --abstain: #7b4a3f; /* declined to answer */
+
+  --verified-wash: #0f6e5c14;
+  --generated-wash: #2f4e8714;
+  --caution-wash: #a8681b14;
+  --abstain-wash: #7b4a3f14;
 }
 
-.dark {
-  --background: oklch(0.145 0 0);
-  --foreground: oklch(0.985 0 0);
-  --card: oklch(0.205 0 0);
-  --card-foreground: oklch(0.985 0 0);
-  --popover: oklch(0.205 0 0);
-  --popover-foreground: oklch(0.985 0 0);
-  --primary: oklch(0.922 0 0);
-  --primary-foreground: oklch(0.205 0 0);
-  --secondary: oklch(0.269 0 0);
-  --secondary-foreground: oklch(0.985 0 0);
-  --muted: oklch(0.269 0 0);
-  --muted-foreground: oklch(0.708 0 0);
-  --accent: oklch(0.269 0 0);
-  --accent-foreground: oklch(0.985 0 0);
-  --destructive: oklch(0.704 0.191 22.216);
-  --border: oklch(1 0 0 / 10%);
-  --input: oklch(1 0 0 / 15%);
-  --ring: oklch(0.556 0 0);
-  --chart-1: oklch(0.87 0 0);
-  --chart-2: oklch(0.556 0 0);
-  --chart-3: oklch(0.439 0 0);
-  --chart-4: oklch(0.371 0 0);
-  --chart-5: oklch(0.269 0 0);
-  --sidebar: oklch(0.205 0 0);
-  --sidebar-foreground: oklch(0.985 0 0);
-  --sidebar-primary: oklch(0.488 0.243 264.376);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.269 0 0);
-  --sidebar-accent-foreground: oklch(0.985 0 0);
-  --sidebar-border: oklch(1 0 0 / 10%);
-  --sidebar-ring: oklch(0.556 0 0);
+/* The viewer's theme toggle stamps data-theme on the root; it must win in both
+   directions, so the media query and the attribute both set the same tokens. */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --paper: #0e1113;
+    --surface: #161b1d;
+    --ink: #e8eeec;
+    --ink-muted: #8d9a9d;
+    --rule: #262e31;
+
+    /* Lifted ~15% in lightness so they hold contrast on the dark base. */
+    --verified: #3fae96;
+    --generated: #7ba0e0;
+    --caution: #d99a4e;
+    --abstain: #c08d7e;
+
+    --verified-wash: #3fae961f;
+    --generated-wash: #7ba0e01f;
+    --caution-wash: #d99a4e1f;
+    --abstain-wash: #c08d7e1f;
+  }
 }
 
-@layer base {
-  * {
-    @apply border-border outline-ring/50;
+:root[data-theme="dark"] {
+  --paper: #0e1113;
+  --surface: #161b1d;
+  --ink: #e8eeec;
+  --ink-muted: #8d9a9d;
+  --rule: #262e31;
+  --verified: #3fae96;
+  --generated: #7ba0e0;
+  --caution: #d99a4e;
+  --abstain: #c08d7e;
+  --verified-wash: #3fae961f;
+  --generated-wash: #7ba0e01f;
+  --caution-wash: #d99a4e1f;
+  --abstain-wash: #c08d7e1f;
+}
+
+* {
+  border-color: var(--rule);
+}
+
+html {
+  color-scheme: light dark;
+}
+
+body {
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-size: var(--text-base);
+  line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+/* Non-negotiable for a data product: figures must line up in a column, and a
+   number must not change width when it changes value. */
+.tnum,
+table,
+code,
+pre,
+.font-mono,
+[data-numeric] {
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum" 1, "ss01" 1;
+}
+
+h1,
+h2,
+h3 {
+  letter-spacing: -0.018em;
+  font-weight: 600;
+}
+
+/* --- Trust state -------------------------------------------------------- */
+
+[data-state="verified"] {
+  --signal: var(--verified);
+  --signal-wash: var(--verified-wash);
+}
+[data-state="high"] {
+  --signal: var(--generated);
+  --signal-wash: var(--generated-wash);
+}
+[data-state="medium"] {
+  --signal: var(--caution);
+  --signal-wash: var(--caution-wash);
+}
+[data-state="low"],
+[data-state="abstain"] {
+  --signal: var(--abstain);
+  --signal-wash: var(--abstain-wash);
+}
+[data-state="pending"] {
+  --signal: var(--ink-muted);
+  --signal-wash: transparent;
+}
+
+/* --- The provenance rail ------------------------------------------------ */
+/* The one memorable element. It fills downward as the query runs, then stays
+   as a permanent audit trail — and its colour IS the confidence state, so
+   trust is legible before a single word is read. */
+
+.rail {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 0;
+  width: 3px;
+  background: var(--rule);
+  border-radius: 3px;
+  overflow: hidden;
+}
+
+.rail-fill {
+  position: absolute;
+  inset-inline: 0;
+  top: 0;
+  background: var(--signal, var(--ink-muted));
+  height: var(--fill, 0%);
+  transition: height 320ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.rail-node {
+  position: absolute;
+  inset-inline-start: -3px;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  border: 2px solid var(--paper);
+  background: var(--signal, var(--ink-muted));
+  transition: transform 180ms ease;
+}
+
+/* Results fade in; nothing else animates. */
+@keyframes row-in {
+  from {
+    opacity: 0;
   }
-  body {
-    @apply bg-background text-foreground;
+  to {
+    opacity: 1;
   }
-  html {
-    @apply font-sans;
+}
+
+.row-in {
+  animation: row-in 120ms ease-out both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
   }
+}
+
+/* --- Focus -------------------------------------------------------------- */
+
+:focus-visible {
+  outline: 2px solid var(--generated);
+  outline-offset: 2px;
+  border-radius: 2px;
+}
+
+/* --- Scrollbars --------------------------------------------------------- */
+
+.scroll-x {
+  overflow-x: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--rule) transparent;
+}
+
+/* --- SQL ---------------------------------------------------------------- */
+
+.sql {
+  font-family: var(--font-mono);
+  font-size: var(--text-small);
+  line-height: 1.65;
+  white-space: pre;
+  tab-size: 2;
+}
+
+.sql .kw {
+  color: var(--generated);
+  font-weight: 500;
+}
+.sql .str {
+  color: var(--verified);
+}
+.sql .num {
+  color: var(--caution);
+}
+.sql .cmt {
+  color: var(--ink-muted);
+  font-style: italic;
 }
