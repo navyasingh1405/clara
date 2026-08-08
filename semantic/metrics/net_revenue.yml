@@ -1,0 +1,49 @@
+name: net_revenue
+label: Net revenue
+synonyms: [revenue, sales, turnover, top line, net sales, GMV net]
+description: >
+  Gross merchandise value from completed orders, minus all refunds issued
+  against those orders. Excludes internal test accounts, deleted customers, and
+  cancelled orders. This is the figure used in board reporting.
+type: additive
+format: currency_usd
+
+# Reads from the pre-aggregated order_items and refunds derived tables, so each
+# refund is counted exactly once regardless of how many line items the order had.
+sql: |
+  SUM(order_items.line_total) - COALESCE(SUM(refunds.amount), 0)
+
+entity: orders
+required_joins: [order_items, refunds, customers]
+
+# Injected by the compiler on every query. They are here, once, rather than in
+# each generated query, because the failure mode this product exists to prevent
+# is a filter someone forgot.
+default_filters:
+  - "orders.status IN ('complete', 'completed')"
+  - "customers.is_internal = false"
+  - "customers.deleted_at IS NULL"
+
+default_grain: month
+available_dimensions:
+  - order_date
+  - first_touch_channel
+  - last_touch_channel
+  - billing_region
+  - shipping_region
+  - customer_segment
+  - payment_method
+
+caveats:
+  - "Refunds are attributed to the original order date, not the refund date, so
+     a refund issued in March against a January order reduces January."
+  - "Cannot be broken down by product or category: refunds are recorded against
+     the order, not the line item, so there is no defensible way to attribute a
+     refund to a SKU. Use product revenue for product-level questions, and note
+     that it is gross."
+  - "'complete' and 'completed' both mean completed. The former predates a 2024
+     status migration; both are included."
+
+owner: finance
+verified_by: "Data team, 2026-03"
+non_negative: true

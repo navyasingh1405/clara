@@ -1,0 +1,19 @@
+name: product_category
+label: Product category
+synonyms: [category, product type, product line, department]
+description: >
+  The catalogue category a product belongs to.
+type: categorical
+
+sql: |
+  product_categories.name
+
+entities: [order_items]
+required_joins: [product_categories]
+
+values: [Coffee, Tea, Brewing Equipment, Accessories, Gift Sets, Subscriptions]
+
+caveats:
+  - "Only available on product-grain metrics. Net revenue cannot be broken down
+     by category, because refunds are recorded against the order rather than the
+     line item and cannot be attributed to a category."

@@ -1,0 +1,31 @@
+name: last_touch_channel
+label: Marketing channel (last touch)
+synonyms:
+  - last touch
+  - most recent channel
+  - utm source
+  - what channel they came through
+description: >
+  The channel of a customer's MOST RECENT touch, as stored on the customers
+  table. Overwritten on every visit, so it describes how they last arrived, not
+  how they were acquired. Correct for "which channel drove this order"; wrong
+  for "which channel acquired this customer".
+type: categorical
+
+sql: |
+  customers.utm_source
+
+entities: [orders, order_items]
+required_joins: [customers]
+
+values: [paid_search, organic_search, paid_social, email, referral, direct, affiliate]
+
+disambiguate_against: [first_touch_channel]
+disambiguation_question: >
+  Do you mean the most recent channel they came through before ordering, or the
+  channel that originally brought them in?
+
+caveats:
+  - "This column is overwritten on every visit. It carries no history, and it is
+     not the acquisition channel — using it for 'acquired via' overstates direct
+     and email at the expense of paid and organic search."

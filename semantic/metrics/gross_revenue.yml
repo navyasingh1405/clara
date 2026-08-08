@@ -1,0 +1,40 @@
+name: gross_revenue
+label: Gross revenue
+synonyms: [gross sales, GMV, gross merchandise value, revenue before refunds]
+description: >
+  Merchandise value from completed orders BEFORE refunds are subtracted. Useful
+  for demand analysis. It is not the board-reporting figure — net revenue is.
+type: additive
+format: currency_usd
+
+sql: |
+  SUM(order_items.line_total)
+
+entity: orders
+required_joins: [order_items, customers]
+
+default_filters:
+  - "orders.status IN ('complete', 'completed')"
+  - "customers.is_internal = false"
+  - "customers.deleted_at IS NULL"
+
+default_grain: month
+available_dimensions:
+  - order_date
+  - first_touch_channel
+  - last_touch_channel
+  - billing_region
+  - shipping_region
+  - customer_segment
+  - payment_method
+
+caveats:
+  - "Overstates money actually kept, because refunds are not subtracted. If the
+     question is about revenue without further qualification, net revenue is
+     almost always the figure intended."
+  - "Computed from order line items, never from orders.total — that column is
+     denormalised, pre-discount, and stale for a slice of rows."
+
+owner: finance
+verified_by: "Data team, 2026-03"
+non_negative: true

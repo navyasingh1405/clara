@@ -1,0 +1,39 @@
+name: product_revenue
+label: Product revenue (gross)
+synonyms: [revenue by product, product sales, category revenue, sales by product]
+description: >
+  Gross revenue attributable to individual products, at line-item grain. Use for
+  product and category questions. This is GROSS — refunds are recorded against
+  the order, not the line item, so they cannot be attributed to a SKU.
+type: additive
+format: currency_usd
+
+sql: |
+  SUM(order_items.line_total)
+
+entity: order_items
+required_joins: [orders, products, customers]
+
+default_filters:
+  - "orders.status IN ('complete', 'completed')"
+  - "customers.is_internal = false"
+  - "customers.deleted_at IS NULL"
+  - "products.archived_at IS NULL"
+
+default_grain: month
+available_dimensions:
+  - order_date
+  - product_category
+  - product_name
+  - customer_segment
+
+caveats:
+  - "Gross, not net. Refunds are not subtracted, because a refund is recorded
+     against the order and cannot be attributed to a specific line item. It will
+     therefore be higher than net revenue for the same period."
+  - "Excludes discontinued products, so historical revenue from archived SKUs is
+     not counted here. This figure is 'revenue from the current catalogue'."
+
+owner: merchandising
+verified_by: "Data team, 2026-03"
+non_negative: true

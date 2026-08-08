@@ -1,0 +1,14 @@
+name: payment_method
+label: Payment method
+synonyms: [how they paid, payment type, tender]
+description: >
+  How the order was paid for.
+type: categorical
+
+sql: |
+  orders.payment_method
+
+entities: [orders, order_items]
+required_joins: [orders]
+
+values: [card, paypal, apple_pay, invoice]

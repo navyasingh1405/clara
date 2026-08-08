@@ -1,0 +1,37 @@
+name: discount_amount
+label: Discounts given
+synonyms: [discounts, promotional spend, money discounted, markdown]
+description: >
+  Total value discounted from completed orders through discount codes.
+type: additive
+format: currency_usd
+
+sql: |
+  COALESCE(SUM(order_discounts.amount), 0)
+
+entity: orders
+required_joins: [order_discounts, customers]
+
+default_filters:
+  - "orders.status IN ('complete', 'completed')"
+  - "customers.is_internal = false"
+  - "customers.deleted_at IS NULL"
+
+default_grain: month
+available_dimensions:
+  - order_date
+  - first_touch_channel
+  - last_touch_channel
+  - billing_region
+  - shipping_region
+  - customer_segment
+  - payment_method
+
+caveats:
+  - "Most orders carry no discount code. The join is a LEFT join and undiscounted
+     orders contribute zero — they are not dropped. A query that inner-joined
+     discounts would silently exclude the majority of orders."
+
+owner: finance
+verified_by: "Data team, 2026-03"
+non_negative: true

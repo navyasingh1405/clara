@@ -1,0 +1,34 @@
+name: units_sold
+label: Units sold
+synonyms: [units, quantity sold, items sold, volume, how many units]
+description: >
+  Number of individual units sold across completed orders, at line-item grain.
+type: additive
+format: integer
+
+sql: |
+  SUM(order_items.quantity)
+
+entity: order_items
+required_joins: [orders, products, customers]
+
+default_filters:
+  - "orders.status IN ('complete', 'completed')"
+  - "customers.is_internal = false"
+  - "customers.deleted_at IS NULL"
+  - "products.archived_at IS NULL"
+
+default_grain: month
+available_dimensions:
+  - order_date
+  - product_category
+  - product_name
+  - customer_segment
+
+caveats:
+  - "Counts units, not orders. An order of three of one item counts as three."
+  - "Excludes discontinued products."
+
+owner: merchandising
+verified_by: "Data team, 2026-03"
+non_negative: true

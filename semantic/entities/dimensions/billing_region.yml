@@ -1,0 +1,32 @@
+name: billing_region
+label: Billing region
+synonyms: [customer region, where the customer is, customer location, billing location]
+description: >
+  The region on the customer's account — where they are billed. One of two
+  defensible readings of "sales by region"; the other is where the order was
+  delivered.
+type: categorical
+
+sql: |
+  billing_region.name
+
+entities: [orders]
+required_joins: [billing_region]
+
+values:
+  - Northeast
+  - Southeast
+  - Midwest
+  - Southwest
+  - West
+  - Canada East
+  - Canada West
+  - United Kingdom
+
+disambiguate_against: [shipping_region]
+disambiguation_question: >
+  Do you mean where the customer is billed, or where the order was delivered?
+
+caveats:
+  - "Available for every order, including those that never shipped. Shipping
+     region is not, so the two have different denominators."

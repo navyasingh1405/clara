@@ -1,0 +1,16 @@
+name: product_name
+label: Product
+synonyms: [product, item, SKU, which products, product title]
+description: >
+  The individual product sold.
+type: categorical
+
+sql: |
+  products.name
+
+entities: [order_items]
+required_joins: [products]
+
+caveats:
+  - "Discontinued products are excluded from product-grain metrics, so a product
+     that sold well before being archived will not appear."

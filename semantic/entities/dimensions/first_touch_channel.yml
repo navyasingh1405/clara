@@ -1,0 +1,36 @@
+name: first_touch_channel
+label: Acquisition channel (first touch)
+synonyms:
+  - acquisition channel
+  - how they found us
+  - original channel
+  - where customers came from
+  - acquired via
+description: >
+  The marketing channel of a customer's FIRST recorded touch. This is the
+  correct definition for "acquired via" and for any question about where
+  customers come from. Distinct from last-touch channel, which is what the
+  customers table stores directly.
+type: categorical
+
+# A correlated scalar subquery, so it stays at customer grain and cannot fan out.
+sql: |
+  (SELECT mt.channel FROM marketing_touches mt
+    WHERE mt.customer_id = customers.id
+    ORDER BY mt.occurred_at ASC
+    LIMIT 1)
+
+entities: [orders, order_items]
+required_joins: [customers]
+
+values: [paid_search, organic_search, paid_social, email, referral, direct, affiliate]
+
+disambiguate_against: [last_touch_channel]
+disambiguation_question: >
+  Do you mean the channel that first brought them in, or the most recent channel
+  they came through before ordering?
+
+caveats:
+  - "Differs from last-touch for most customers. First touch skews toward
+     discovery channels such as paid and organic search; last touch skews toward
+     direct and email, because those are how people return."

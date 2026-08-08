@@ -1,0 +1,39 @@
+name: refund_rate
+label: Refund rate
+synonyms: [refund %, return rate, percentage refunded, refund ratio]
+description: >
+  Refunds issued as a share of gross revenue, for completed orders. Expressed as
+  a percentage.
+type: ratio
+format: percent
+
+sql: |
+  COALESCE(SUM(refunds.amount), 0) / NULLIF(SUM(order_items.line_total), 0)
+
+entity: orders
+required_joins: [order_items, refunds, customers]
+
+default_filters:
+  - "orders.status IN ('complete', 'completed')"
+  - "customers.is_internal = false"
+  - "customers.deleted_at IS NULL"
+
+default_grain: month
+available_dimensions:
+  - order_date
+  - first_touch_channel
+  - last_touch_channel
+  - billing_region
+  - shipping_region
+  - customer_segment
+  - payment_method
+
+caveats:
+  - "A ratio by value, not by order count. A single large refund moves it more
+     than several small ones."
+  - "Refunds are attributed to the original order date, so recent periods
+     understate the eventual rate — refunds against them have not been issued yet."
+
+owner: analytics
+verified_by: "Data team, 2026-03"
+non_negative: true

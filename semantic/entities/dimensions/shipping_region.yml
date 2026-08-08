@@ -1,0 +1,33 @@
+name: shipping_region
+label: Shipping region
+synonyms: [delivery region, where it shipped, destination, delivery location]
+description: >
+  The region the order was actually delivered to. One of two defensible readings
+  of "sales by region"; the other is where the customer is billed. They disagree
+  for roughly a fifth of orders — gifts, offices and relocations.
+type: categorical
+
+sql: |
+  shipping_region.name
+
+entities: [orders]
+required_joins: [shipping_region]
+
+values:
+  - Northeast
+  - Southeast
+  - Midwest
+  - Southwest
+  - West
+  - Canada East
+  - Canada West
+  - United Kingdom
+
+disambiguate_against: [billing_region]
+disambiguation_question: >
+  Do you mean where the order was delivered, or where the customer is billed?
+
+caveats:
+  - "Only exists for orders that shipped. Orders still pending have no shipping
+     region and will not appear in this breakdown, so the totals are lower than
+     the same query grouped by billing region."

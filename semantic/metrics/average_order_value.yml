@@ -1,0 +1,40 @@
+name: average_order_value
+label: Average order value
+synonyms: [AOV, average order size, average basket, average spend per order]
+description: >
+  Net revenue divided by completed order count. Because it is a ratio, it cannot
+  be summed across groups — the average of the monthly averages is not the
+  yearly average.
+type: ratio
+format: currency_usd
+
+sql: |
+  (SUM(order_items.line_total) - COALESCE(SUM(refunds.amount), 0))
+    / NULLIF(COUNT(DISTINCT orders.id), 0)
+
+entity: orders
+required_joins: [order_items, refunds, customers]
+
+default_filters:
+  - "orders.status IN ('complete', 'completed')"
+  - "customers.is_internal = false"
+  - "customers.deleted_at IS NULL"
+
+default_grain: month
+available_dimensions:
+  - order_date
+  - first_touch_channel
+  - last_touch_channel
+  - billing_region
+  - shipping_region
+  - customer_segment
+  - payment_method
+
+caveats:
+  - "A ratio, not an additive measure. Values for different groups cannot be
+     added, and a total row would be misleading."
+  - "Net of refunds, so it is lower than an AOV computed on gross revenue."
+
+owner: analytics
+verified_by: "Data team, 2026-03"
+non_negative: true

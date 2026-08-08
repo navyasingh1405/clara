@@ -1,0 +1,69 @@
+# The order-grain fact entity. One row per order.
+#
+# Note the `cardinality: many` joins. Joining orders -> order_items and
+# orders -> refunds directly would multiply every refund by the number of items
+# on the order — the join-fanout bug that produces a confidently wrong number.
+# Declaring the measures under `preaggregate` makes the compiler emit a derived
+# table instead, so the fanout cannot happen at all.
+
+name: orders
+table: orders
+primary_key: id
+description: >
+  One row per customer order. This is the grain most revenue questions are asked
+  at. Refunds and line items are pre-aggregated to this grain before joining.
+
+joins:
+  - name: order_items
+    table: order_items
+    on: "order_items.order_id = orders.id"
+    cardinality: many
+    preaggregate:
+      key: order_id
+      measures:
+        line_total: sum
+        quantity: sum
+
+  - name: refunds
+    table: refunds
+    on: "refunds.order_id = orders.id"
+    cardinality: many
+    preaggregate:
+      key: order_id
+      measures:
+        amount: sum
+
+  - name: order_discounts
+    table: order_discounts
+    on: "order_discounts.order_id = orders.id"
+    cardinality: many
+    preaggregate:
+      key: order_id
+      measures:
+        amount: sum
+
+  - name: customers
+    table: customers
+    on: "customers.id = orders.customer_id"
+    cardinality: one
+
+  # Exactly one shipment per shipped order in this dataset.
+  - name: shipments
+    table: shipments
+    on: "shipments.order_id = orders.id"
+    cardinality: one
+
+  # Two aliases of the same `regions` table. This is the ambiguity in "sales by
+  # region" made structural: billing and delivery are both real, and they
+  # disagree for about a fifth of orders.
+  - name: billing_region
+    table: regions
+    on: "billing_region.id = customers.region_id"
+    cardinality: one
+    depends_on: [customers]
+
+  - name: shipping_region
+    table: regions
+    on: "shipping_region.id = shipments.region_id"
+    cardinality: one
+    depends_on: [shipments]

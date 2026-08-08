@@ -1,0 +1,14 @@
+name: customer_segment
+label: Customer segment
+synonyms: [segment, customer type, consumer vs business, account type]
+description: >
+  The commercial segment of the customer account.
+type: categorical
+
+sql: |
+  customers.segment
+
+entities: [orders, order_items]
+required_joins: [customers]
+
+values: [consumer, smb, enterprise]

@@ -1,0 +1,39 @@
+name: customer_count
+label: Ordering customers
+synonyms: [customers, buyers, unique customers, how many customers, purchasers]
+description: >
+  Distinct customers who placed at least one completed order in the period.
+  This is a count of PURCHASERS, not of registered accounts.
+type: non_additive
+format: integer
+
+sql: |
+  COUNT(DISTINCT orders.customer_id)
+
+entity: orders
+required_joins: [customers]
+
+default_filters:
+  - "orders.status IN ('complete', 'completed')"
+  - "customers.is_internal = false"
+  - "customers.deleted_at IS NULL"
+
+default_grain: month
+available_dimensions:
+  - order_date
+  - first_touch_channel
+  - last_touch_channel
+  - billing_region
+  - shipping_region
+  - customer_segment
+  - payment_method
+
+caveats:
+  - "Distinct counts do not add up across periods: a customer who ordered in
+     both January and February counts once in each month and once in the
+     quarter, so the twelve monthly figures will exceed the annual figure."
+  - "Counts customers who ordered, not customers who signed up."
+
+owner: analytics
+verified_by: "Data team, 2026-03"
+non_negative: true

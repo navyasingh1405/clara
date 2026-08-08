@@ -1,0 +1,22 @@
+name: order_date
+label: Order date
+synonyms: [date, when, month, over time, by month, trend, period, timeline]
+description: >
+  The date the order was PLACED. This is what "sales in June" means. Distinct
+  from the ship date, which is when it left the warehouse — usually a few days
+  later and sometimes in the following month.
+type: time
+
+# Stored UTC, reported in America/New_York. The conversion is applied by the
+# compiler before truncation, so a late-evening order on the 31st does not land
+# in the following month.
+sql: |
+  orders.created_at
+
+entities: [orders, order_items]
+required_joins: [orders]
+
+caveats:
+  - "Order date, not ship date. About 3,600 orders shipped in a different month
+     than they were placed, so the two give measurably different monthly figures."
+  - "Truncated in America/New_York, not UTC."

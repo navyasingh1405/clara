@@ -1,0 +1,39 @@
+# The item-grain fact entity. One row per line item.
+#
+# This exists because product-level questions genuinely live at a different
+# grain than order-level ones. Order-level refunds are recorded against the
+# order, not against individual products, so there is no defensible way to
+# attribute a refund to a SKU. Rather than inventing an allocation rule, Clara
+# keeps the two grains separate and declines to mix them — see the caveat on
+# net_revenue.
+
+name: order_items
+table: order_items
+primary_key: id
+description: >
+  One row per line item on an order. Use for product and category questions.
+  Revenue here is GROSS: refunds are recorded at order grain and are not
+  attributable to individual line items.
+
+joins:
+  - name: orders
+    table: orders
+    on: "orders.id = order_items.order_id"
+    cardinality: one
+
+  - name: products
+    table: products
+    on: "products.id = order_items.product_id"
+    cardinality: one
+
+  - name: product_categories
+    table: product_categories
+    on: "product_categories.id = products.category_id"
+    cardinality: one
+    depends_on: [products]
+
+  - name: customers
+    table: customers
+    on: "customers.id = orders.customer_id"
+    cardinality: one
+    depends_on: [orders]
