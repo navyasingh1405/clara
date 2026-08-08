@@ -1,0 +1,24 @@
+services:
+  db:
+    image: pgvector/pgvector:pg16
+    container_name: clara-db
+    environment:
+      POSTGRES_USER: clara
+      POSTGRES_PASSWORD: clara
+      POSTGRES_DB: clara
+    ports:
+      # 5433 on the host so we never collide with a local Postgres on 5432.
+      - "5433:5432"
+    volumes:
+      - clara-pgdata:/var/lib/postgresql/data
+      # Runs once on an empty data directory: creates extensions and the
+      # read-only role that every user-facing query runs as.
+      - ./seed/00-init.sql:/docker-entrypoint-initdb.d/00-init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U clara -d clara"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+volumes:
+  clara-pgdata:

@@ -1,0 +1,66 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  api:
+    runs-on: ubuntu-latest
+    services:
+      db:
+        image: pgvector/pgvector:pg16
+        env:
+          POSTGRES_USER: clara
+          POSTGRES_PASSWORD: clara
+          POSTGRES_DB: clara
+        ports: ["5433:5432"]
+        options: >-
+          --health-cmd "pg_isready -U clara -d clara"
+          --health-interval 3s --health-timeout 3s --health-retries 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+      - name: Install
+        working-directory: api
+        run: uv sync
+
+      - name: Lint
+        working-directory: api
+        run: |
+          uv run ruff check clara tests
+          uv run ruff format --check clara tests
+
+      # The compiler and the safety layer are where a type error is a
+      # correctness bug, so they are type-checked strictly.
+      - name: Typecheck
+        working-directory: api
+        run: uv run mypy clara
+
+      - name: Prepare database
+        env:
+          PGPASSWORD: clara
+        run: psql -h localhost -p 5433 -U clara -d clara -f seed/00-init.sql
+
+      - name: Test
+        working-directory: api
+        run: uv run pytest -q
+
+  web:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - run: npm ci
+      - run: npx tsc --noEmit
+      - run: npm run build
