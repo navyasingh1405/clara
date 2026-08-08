@@ -40,3 +40,7 @@ Thumbs.db
 
 # Embedded Postgres data directory
 api/.pgdata/
+
+# Playwright browser binaries are downloaded, not committed
+test-results/
+playwright-report/

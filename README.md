@@ -1,6 +1,19 @@
 # Clara
 
+### Conversational analytics you can check
+
 **Non-technical people need numbers from the database. Analysts are a bottleneck. Naive text-to-SQL replaces the bottleneck with a worse problem: a confident, plausible, wrong number.** Clara answers business questions in plain English and makes every answer checkable — or refuses to answer.
+
+![Clara's landing page: a question, the pipeline that answered it step by step, and the confidence score it earned](docs/landing.png)
+
+<p align="center">
+  <em>Every answer arrives with the steps that produced it. The rail down the left is coloured by how much to trust the number.</em>
+</p>
+
+<p align="center">
+  <code>Python 3.12</code> · <code>FastAPI</code> · <code>LangGraph</code> · <code>PostgreSQL</code> · <code>sqlglot</code> · <code>Next.js 15</code> · <code>TypeScript</code> ·
+  <strong>148 tests</strong> · <strong>40 hostile SQL inputs rejected</strong>
+</p>
 
 ---
 
