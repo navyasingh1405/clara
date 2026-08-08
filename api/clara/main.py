@@ -13,7 +13,11 @@ from pydantic import BaseModel
 from sse_starlette.sse import EventSourceResponse
 
 from clara.agent.runner import get_retriever, resolve_as_of, run
+from clara.appdb import app_db
+from clara.auth.demo import demo_credentials, ensure_demo_account
+from clara.auth.routes import router as auth_router
 from clara.config import settings
+from clara.data.routes import router as data_router
 from clara.safety.executor import executor
 from clara.semantic.loader import SemanticLayerError, get_semantic_layer
 
@@ -29,12 +33,20 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     # a question names the fix.
     with suppress(Exception):
         await executor.connect()
+    # Idempotent, so a fresh clone needs no separate migration step.
+    with suppress(Exception):
+        await app_db.migrate()
+        await ensure_demo_account()
     yield
     await executor.close()
+    await app_db.close()
 
 
 app = FastAPI(title="Clara", version="0.1.0", lifespan=lifespan)
 
+# allow_credentials with an explicit origin list, never "*": the session cookie
+# has to ride along, and a wildcard origin with credentials is both rejected by
+# browsers and wrong.
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["http://localhost:3000", "http://127.0.0.1:3000"],
@@ -42,6 +54,9 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+app.include_router(auth_router)
+app.include_router(data_router)
 
 
 class AskRequest(BaseModel):
@@ -150,6 +165,12 @@ async def semantic_dictionary() -> dict[str, Any]:
             for v in layer.verified_queries
         ],
     }
+
+
+@app.get("/api/demo")
+async def demo() -> dict[str, Any]:
+    """Credentials for the published demo, or null when demo mode is off."""
+    return {"credentials": demo_credentials()}
 
 
 @app.get("/api/suggestions")

@@ -35,6 +35,21 @@ class Settings(BaseSettings):
     )
     clara_schema: str = "public"
 
+    # Local development: relaxes the Secure flag on the session cookie, because
+    # localhost is plain HTTP and a Secure cookie would silently never be set.
+    # Must be false anywhere reachable over a network.
+    clara_dev_mode: bool = True
+
+    # Where uploaded datasets land. Separate from the modelled analytics tables
+    # so a customer's own data is never confused with the seeded demo.
+    clara_upload_schema: str = "public"
+    clara_max_upload_mb: int = 25
+
+    # Creates a demo account whose credentials the landing page publishes.
+    # MUST be false for any deployment holding real data — a published password
+    # on a real workspace is a door, not a demo.
+    clara_demo_account: bool = True
+
     # Start a real PostgreSQL in-process instead of using Docker. Same server,
     # same SQL, same read-only role — it exists so a machine where Docker
     # Desktop will not start can still run the whole thing.

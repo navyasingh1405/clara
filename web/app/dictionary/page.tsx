@@ -1,7 +1,8 @@
 "use client";
 
-import { ArrowLeft, Search, TriangleAlert } from "lucide-react";
+import { Search, TriangleAlert } from "lucide-react";
 import Link from "next/link";
+import { AppShell } from "@/components/AppShell";
 import { useEffect, useMemo, useState } from "react";
 import { API, formatDate } from "@/lib/format";
 import type { Dictionary } from "@/lib/types";
@@ -14,6 +15,14 @@ import type { Dictionary } from "@/lib/types";
  * what Clara actually knows.
  */
 export default function DictionaryPage() {
+  return (
+    <AppShell>
+      <DictionaryView />
+    </AppShell>
+  );
+}
+
+function DictionaryView() {
   const [dictionary, setDictionary] = useState<Dictionary | null>(null);
   const [query, setQuery] = useState("");
 
@@ -41,16 +50,8 @@ export default function DictionaryPage() {
   }, [dictionary, query]);
 
   return (
-    <div className="min-h-dvh">
-      <main className="mx-auto w-full max-w-3xl px-4 py-10 sm:px-6 sm:py-14">
-        <Link
-          href="/"
-          className="inline-flex items-center gap-1.5 text-micro text-ink-muted transition-colors hover:text-ink"
-        >
-          <ArrowLeft size={12} aria-hidden="true" /> Back to asking
-        </Link>
-
-        <header className="mt-4 mb-6">
+    <div className="mx-auto w-full max-w-3xl">
+        <header className="mb-6">
           <h1 className="text-title">Data dictionary</h1>
           <p className="mt-1 text-small text-ink-muted">
             Everything Clara knows how to measure, and what each figure actually
@@ -155,7 +156,6 @@ export default function DictionaryPage() {
             reason Clara would abstain on a question about it.
           </p>
         )}
-      </main>
     </div>
   );
 }
@@ -196,7 +196,7 @@ function Entry({
           <span className="text-base">{label}</span>
         </h3>
         <Link
-          href={`/?q=${encodeURIComponent(label)}`}
+          href={`/ask?q=${encodeURIComponent(label)}`}
           className="text-micro text-ink-muted underline-offset-2 transition-colors hover:text-ink hover:underline"
         >
           Ask about this
